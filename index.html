@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perioperative DOAC Manager</title>
+  <style>
+    :root {
+      --bg: #ffffff;          /* white background */
+      --panel: #ffffff;       /* white panels */
+      --muted: #4b5563;       /* gray-600/700 */
+      --text: #111827;        /* gray-900 */
+      --accent: #16a34a;      /* green-600 */
+      --accent-2: #2563eb;    /* blue-600 */
+      --warn: #b45309;        /* amber-700 */
+      --danger: #b91c1c;      /* red-700 */
+      --ok: #15803d;          /* green-700 */
+      --card: #f8fafc;        /* slate-50 */
+      --border: #e5e7eb;      /* gray-200 */
+      --chip: #f1f5f9;        /* slate-100 */
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 17px;  /* larger base font for mobile readability */
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    header {
+      padding: 20px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    h1 {
+      margin: 0;
+      letter-spacing: 0.2px;
+      font-weight: 700;
+      font-size: 28px;   /* larger */
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--muted);
+      font-size: 14px;
+      border: 1px solid var(--border);
+    }
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .full { grid-column: 1 / -1; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 22px;   /* larger section heading */
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label { display: block; font-size: 15px; color: var(--muted); margin-bottom: 6px; }
+    select, input, button, textarea {
+      width: 100%;
+      padding: 12px 14px;  /* larger touch targets */
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+      font-size: 17px;  /* keep readable on phones */
+    }
+    select:hover, input:hover, textarea:hover { border-color: #cbd5e1; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      background: var(--chip);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 15px;
+      touch-action: manipulation;
+    }
+    .chip-btn.active { outline: 2px solid var(--accent-2); }
+    .hint { font-size: 14px; color: var(--muted); margin-top: 6px; }
+    .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 16px;
+      touch-action: manipulation;
+    }
+    .btn.primary { background: #ffffff; }
+    .btn.secondary { background: #f3f4f6; }
+    .btn.warn { background: #fff7ed; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .result {
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      background: #ffffff;
+    }
+    .result h3 { margin: 0 0 6px; font-size: 18px; }
+    .callout {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #ffffff;
+      margin-top: 10px;
+    }
+    .callout.ok { border-color: #86efac; }
+    .callout.warn { border-color: #f59e0b; }
+    .callout.danger { border-color: #ef4444; }
+    .knotes ul, .small ul { margin: 8px 0 0 20px; }
+    .small { font-size: 15px; color: var(--muted); }
+    footer {
+      max-width: 1120px;
+      margin: 12px auto 40px;
+      padding: 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 960px) { 
+      main { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+      header { position: static; }
+    }
+    .muted { color: var(--muted); }
+    .pill { display:inline-block; padding:4px 10px; border-radius:999px; background: #eef2ff; border:1px solid #e5e7eb; font-size: 14px; margin-right: 6px;}
+    .copy-btn { float:right; font-size: 14px; padding: 8px 10px; }
+    .danger-text { color: #991b1b; }
+    .ok-text { color: #166534; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Perioperative DOAC Manager <span class="tag">JAMA 2024 / PAUSE-aligned</span></h1>
+    <div class="muted">Evidence-aligned tool to plan interruption & resumption of DOACs around procedures. For clinicians.</div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>1) Procedure</h2>
+      <div class="chips" id="procedureMode">
+        <button class="chip-btn active" data-mode="by-name">Choose by procedure name</button>
+        <button class="chip-btn" data-mode="by-risk">Choose by risk category</button>
+        <button class="chip-btn" data-mode="neuraxial">Neuraxial anesthesia</button>
+      </div>
+
+      <div id="byNameSection" class="callout" style="margin-top: 12px;">
+        <label for="procedureName">Procedure (pre-mapped to bleeding risk)</label>
+        <select id="procedureName"></select>
+        <div class="hint">Pick a procedure. Risk category will auto-fill below (you can still override).</div>
+      </div>
+
+      <div id="byRiskSection" class="callout" style="display:none; margin-top:12px;">
+        <label for="riskCategory">Bleeding risk category</label>
+        <select id="riskCategory">
+          <option value="minimal">Minimal</option>
+          <option value="lowmod">Low–Moderate</option>
+          <option value="high">High</option>
+          <option value="veryhigh">Very High / Critical</option>
+        </select>
+        <div class="hint">Use this if your procedure is not listed or if you want to directly select the risk category.</div>
+      </div>
+
+      <div id="neuraxialSection" class="callout" style="display:none; margin-top:12px;">
+        <div><span class="pill">Neuraxial</span> ASRA-style timing used (spinal/epidural block or catheter). Treat as separate category.</div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <label for="procDate">Optional: Procedure date & time</label>
+          <input type="datetime-local" id="procDate">
+          <div class="hint">If provided, we will compute the latest acceptable last DOAC dose time.</div>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button class="btn secondary" id="clearDate">Clear date/time</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2) Anticoagulant</h2>
+      <div class="chips" id="doacPicker">
+        <button class="chip-btn active" data-doac="dabigatran">Dabigatran</button>
+        <button class="chip-btn" data-doac="apixaban">Apixaban</button>
+        <button class="chip-btn" data-doac="edoxaban">Edoxaban</button>
+        <button class="chip-btn" data-doac="rivaroxaban">Rivaroxaban</button>
+      </div>
+      <div class="hint" style="margin-top:8px;">Select the DOAC currently prescribed.</div>
+    </section>
+
+    <section class="panel">
+      <h2>3) Renal Function</h2>
+      <div class="chips" id="renalMode">
+        <button class="chip-btn active" data-mode="cg">Use Cockcroft–Gault (CrCl)</button>
+        <button class="chip-btn" data-mode="manual">Enter CrCl/eGFR manually</button>
+      </div>
+
+      <div id="cgSection" style="margin-top:12px;">
+        <div class="row">
+          <div>
+            <label for="age">Age (years)</label>
+            <input type="number" id="age" min="18" max="110" placeholder="e.g., 72">
+          </div>
+          <div>
+            <label for="sex">Sex</label>
+            <select id="sex">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <div>
+            <label for="weight">Weight (kg)</label>
+            <input type="number" id="weight" min="20" max="250" step="0.1" placeholder="e.g., 70">
+          </div>
+          <div>
+            <label for="scr">Serum Creatinine (mg/dL)</label>
+            <input type="number" id="scr" min="0.2" max="10" step="0.01" placeholder="e.g., 1.2">
+          </div>
+        </div>
+        <div class="actions" style="margin-top:10px;">
+          <button class="btn primary" id="calcCrCl">Calculate CrCl</button>
+          <div id="crclOut" class="hint"></div>
+        </div>
+      </div>
+
+      <div id="manualSection" style="display:none; margin-top:12px;">
+        <label for="manualCrCl">Enter CrCl or eGFR (mL/min)</label>
+        <input type="number" id="manualCrCl" min="1" max="250" step="0.1" placeholder="e.g., 56">
+        <div class="hint">The algorithm uses thresholds at ≥50 and 30–49 mL/min for dabigatran. For Xa inhibitors, severe CKD (&lt;30) prompts cautionary extension.</div>
+      </div>
+    </section>
+
+    <section class="panel full">
+      <h2>4) Recommendation</h2>
+      <div class="actions" style="margin-bottom:10px;">
+        <button class="btn primary" id="compute">Compute Recommendation</button>
+        <button class="btn secondary" id="copyText">Copy summary</button>
+      </div>
+      <div class="result" id="resultBox">
+        <div class="muted">Complete the inputs and press <b>Compute</b>.</div>
+      </div>
+      <div class="knotes callout" style="margin-top:12px;">
+        <div><b>Key Notes</b></div>
+        <ul>
+          <li>No routine heparin bridging for DOACs; consider prophylactic LMWH only if prolonged postoperative NPO and high VTE risk.</li>
+          <li>Verify renal function close to the procedure date; dabigatran hold times extend when CrCl &lt; 50 mL/min.</li>
+          <li>Do not restart DOAC earlier than 24 h after any procedure; delay 48–72 h for high/very-high bleeding risk.</li>
+          <li>Neuraxial: follow ASRA-style intervals; do not give DOAC with epidural catheter in situ; remove catheter before DOAC resumption.</li>
+          <li>Consider additive bleeding risks (dual antiplatelet therapy, thrombocytopenia, liver disease) and escalate category as needed.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>5) Emergent / Urgent Reversal</h2>
+      <div id="reversalBox" class="small">
+        <div class="muted">Select a DOAC above to display reversal options & dosing.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>About & Sources</h2>
+      <div class="small">
+        <p><b>Evidence backbone:</b> Douketis JD, Spyropoulos AC. Perioperative Management of Patients Taking Direct Oral Anticoagulants: JAMA 2024;332(10):825–834; PAUSE trial approach; 2024 ACC Key Points; ASRA guidance for neuraxial blocks. Reversal per idarucizumab label evidence and andexanet alfa label.</p>
+        <ul>
+          <li>JAMA 2024 Review (Douketis &amp; Spyropoulos)</li>
+          <li>PAUSE Trial (standardized DOAC interruption & resumption)</li>
+          <li>ACC Ten Points to Remember (2024)</li>
+          <li>ASRA neuraxial guidance</li>
+          <li>Idarucizumab 5 g for dabigatran; Andexanet alfa dosing schema for apixaban/rivaroxaban; 4F-PCC off-label if andexanet unavailable; note: andexanet not labeled for edoxaban.</li>
+        </ul>
+        <p class="muted">This tool supports clinical decision-making but does not replace clinician judgment or local policy. Always coordinate with anesthesia/surgery teams.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Built for frontline clinicians: cardiology, anesthesia, surgery, and perioperative services. © 2025.
+  </footer>
+
+  <script>
+    // ----- Data: Procedures mapped to bleeding risk -----
+    const procedureMap = {
+      "Minimal": [
+        "Dental cleaning / simple extraction",
+        "Minor dermatologic excision / skin biopsy",
+        "Cataract or glaucoma surgery",
+        "Superficial abscess drainage",
+        "Minor joint injection / aspiration",
+        "Diagnostic endoscopy (no biopsy)",
+        "Podiatric toenail procedures"
+      ],
+      "Low–Moderate": [
+        "Laparoscopic cholecystectomy",
+        "Inguinal or ventral hernia repair",
+        "Orthopedic arthroscopy",
+        "Endoscopy with small biopsy or small polypectomy (<1 cm)",
+        "Pacemaker or ICD implantation",
+        "Ureteroscopy ± stone extraction",
+        "Simple hysteroscopy or D&C",
+        "Thyroidectomy or parathyroidectomy",
+        "Breast surgery (no complex reconstruction)"
+      ],
+      "High": [
+        "Major cancer surgery (abdominal / thoracic / pelvic)",
+        "Major orthopedic surgery (total hip or knee arthroplasty)",
+        "Complex vascular surgery (e.g., carotid endarterectomy)",
+        "Major plastic reconstructive surgery",
+        "Complex head & neck surgery (tumor resection)",
+        "Neurosurgery (intracranial or spinal)",
+        "Urologic surgery (radical prostatectomy or cystectomy)",
+        "Bowel resection with anastomosis",
+        "Pancreatic or hepatic surgery",
+        "High-risk endoscopic resections (EMR/ESD of large lesions)"
+      ]
+      // Neuraxial handled as separate category/mode
+    };
+
+    // Populate the procedure select with groupings
+    const procedureNameSel = document.getElementById('procedureName');
+    function populateProcedures() {
+      procedureNameSel.innerHTML = "";
+      Object.entries(procedureMap).forEach(([group, items]) => {
+        const og = document.createElement('optgroup');
+        og.label = `${group} risk`;
+        items.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p;
+          opt.textContent = p;
+          og.appendChild(opt);
+        });
+        procedureNameSel.appendChild(og);
+      });
+    }
+    populateProcedures();
+
+    // Mode pickers
+    const procedureMode = document.getElementById('procedureMode');
+    const byNameSection = document.getElementById('byNameSection');
+    const byRiskSection = document.getElementById('byRiskSection');
+    const neuraxialSection = document.getElementById('neuraxialSection');
+    const riskCategorySel = document.getElementById('riskCategory');
+
+    procedureMode.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('chip-btn')) return;
+      [...procedureMode.querySelectorAll('.chip-btn')].forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      const mode = e.target.dataset.mode;
+      if (mode === 'by-name') {
+        byNameSection.style.display = '';
+        byRiskSection.style.display = 'none';
+        neuraxialSection.style.display = 'none';
+      } else if (mode === 'by-risk') {
+        byNameSection.style.display = 'none';
+        byRiskSection.style.display = '';
+        neuraxialSection.style.display = 'none';
+      } else {
+        byNameSection.style.display = 'none';
+        byRiskSection.style.display = 'none';
+        neuraxialSection.style.display = '';
+      }
+    });
+
+    // DOAC picker
+    const doacPicker = document.getElementById('doacPicker');
+    let selectedDoac = 'dabigatran';
+    doacPicker.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('chip-btn')) return;
+      [...doacPicker.querySelectorAll('.chip-btn')].forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      selectedDoac = e.target.dataset.doac;
+      renderReversal();
+    });
+
+    // Renal mode
+    const renalMode = document.getElementById('renalMode');
+    const cgSection = document.getElementById('cgSection');
+    const manualSection = document.getElementById('manualSection');
+    let renalModeState = 'cg';
+    renalMode.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('chip-btn')) return;
+      [...renalMode.querySelectorAll('.chip-btn')].forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      renalModeState = e.target.dataset.mode;
+      cgSection.style.display = renalModeState === 'cg' ? '' : 'none';
+      manualSection.style.display = renalModeState === 'manual' ? '' : 'none';
+    });
+
+    // Cockcroft–Gault calculator
+    const ageEl = document.getElementById('age');
+    const sexEl = document.getElementById('sex');
+    const weightEl = document.getElementById('weight');
+    const scrEl = document.getElementById('scr');
+    const calcCrClBtn = document.getElementById('calcCrCl');
+    const crclOut = document.getElementById('crclOut');
+    let crclValue = null;
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function computeCrCl() {
+      const age = parseFloat(ageEl.value);
+      const wt = parseFloat(weightEl.value);
+      const scr = parseFloat(scrEl.value);
+      if (isNaN(age) || isNaN(wt) || isNaN(scr) || age <= 0 || wt <= 0 || scr <= 0) {
+        crclOut.textContent = "Please enter valid age, weight, and serum creatinine.";
+        crclValue = null;
+        return;
+      }
+      let crcl = ((140 - age) * wt) / (72 * scr);
+      if (sexEl.value === 'female') crcl *= 0.85;
+      crcl = clamp(crcl, 1, 250);
+      crclValue = crcl;
+      crclOut.innerHTML = `<b>CrCl ≈ ${crcl.toFixed(1)} mL/min</b> (Cockcroft–Gault)`;
+    }
+    calcCrClBtn.addEventListener('click', computeCrCl);
+
+    // Manual CrCl/eGFR
+    const manualCrClEl = document.getElementById('manualCrCl');
+
+    // Procedure date/time
+    const procDateEl = document.getElementById('procDate');
+    const clearDateBtn = document.getElementById('clearDate');
+    clearDateBtn.addEventListener('click', () => procDateEl.value = "");
+
+    // Core logic: determine risk category
+    function getSelectedRiskCategory() {
+      const activeMode = [...procedureMode.querySelectorAll('.chip-btn')].find(b => b.classList.contains('active')).dataset.mode;
+      if (activeMode === 'neuraxial') return 'neuraxial';
+      if (activeMode === 'by-risk') {
+        return riskCategorySel.value;
+      }
+      // by-name
+      const proc = procedureNameSel.value;
+      for (const [cat, items] of Object.entries(procedureMap)) {
+        if (items.includes(proc)) {
+          if (cat === 'Minimal') return 'minimal';
+          if (cat === 'Low–Moderate') return 'lowmod';
+          if (cat === 'High') return 'high';
+        }
+      }
+      return 'lowmod';
+    }
+
+    // Determine effective CrCl to use
+    function getEffectiveCrCl() {
+      if (renalModeState === 'cg') {
+        if (crclValue == null) computeCrCl();
+        return crclValue;
+      } else {
+        const v = parseFloat(manualCrClEl.value);
+        return isNaN(v) ? null : v;
+      }
+    }
+
+    // Interruption logic based on JAMA 2024 / PAUSE, with dabigatran renal thresholds
+    function planInterruption(doac, risk, crcl) {
+      // Returns object: { preText, preDays, restartText, restartWindow, notes: [] }
+      const notes = [];
+      let preText = "";
+      let preDays = null; // in days
+      let restartText = "";
+      let restartWindow = "";
+
+      const isXa = (doac === 'apixaban' || doac === 'edoxaban' || doac === 'rivaroxaban');
+      const isDabi = (doac === 'dabigatran');
+
+      if (risk === 'neuraxial') {
+        // ASRA-style
+        if (isXa) { preDays = 3; preText = "Hold 3 days (≥72 h) before neuraxial block/catheter."; }
+        if (isDabi) { preDays = 4; preText = "Hold 4 days (≥96 h) before neuraxial block/catheter."; }
+        restartText = "Resume only after catheter removal and hemostasis; typically ≥24 h post-procedure and ≥6 h after catheter removal.";
+        restartWindow = "≥24 h (after catheter removal)";
+        notes.push("Do not administer DOAC while epidural catheter is in place.");
+        return { preText, preDays, restartText, restartWindow, notes };
+      }
+
+      if (risk === 'minimal') {
+        preText = "Continue OR omit morning dose on day of procedure.";
+        preDays = 0;
+        restartText = "Resume same day if hemostasis secure.";
+        restartWindow = "Same day";
+        return { preText, preDays, restartText, restartWindow, notes };
+      }
+
+      if (risk === 'lowmod') {
+        if (isXa) {
+          preDays = 1; preText = "Hold 1 day (~30–36 h) before procedure.";
+          if (crcl !== null && crcl < 30) notes.push("Severe CKD: consider extending hold to 2 days for Xa inhibitors (institution-specific).");
+        } else {
+          if (crcl !== null && crcl < 50) { preDays = 2; preText = "Hold 2 days before procedure (CrCl 30–49)."; }
+          else { preDays = 1; preText = "Hold 1 day (~30–36 h) before procedure (CrCl ≥50)."; }
+        }
+        restartText = "Resume ≥24 h after procedure if hemostasis is secure.";
+        restartWindow = "≥24 h";
+        return { preText, preDays, restartText, restartWindow, notes };
+      }
+
+      if (risk === 'high' || risk === 'veryhigh') {
+        if (isXa) {
+          preDays = 2; preText = "Hold 2 days (~60–68 h) before procedure.";
+          if (risk === 'veryhigh') notes.push("Very high/critical bleeding risk: some teams extend to 72 h based on surgical factors.");
+          if (crcl !== null && crcl < 30) notes.push("Severe CKD: consider 2–3 day hold for Xa inhibitors (individualize).");
+        } else {
+          if (crcl !== null) {
+            if (crcl >= 50) { preDays = 2; preText = "Hold 2 days (~60–68 h) before procedure (CrCl ≥50)."; }
+            else if (crcl >= 30) { preDays = 3; preText = "Hold 3–4 days before procedure (CrCl 30–49); consider 4 days for very high risk."; if (risk==='veryhigh') preText="Hold 4 days before procedure (CrCl 30–49) for very high risk.";}
+            else { preDays = 4; preText = "CrCl <30: consider ≥4 days hold and specialty consultation."; }
+          } else {
+            preDays = 2; preText = "Hold 2 days (~60–68 h) before procedure; extend if CKD suspected.";
+          }
+        }
+        restartText = "Resume 48–72 h post-procedure when hemostasis is secure (tailor to surgical bleeding profile).";
+        restartWindow = "48–72 h";
+        return { preText, preDays, restartText, restartWindow, notes };
+      }
+
+      // Fallback
+      preText = "Hold per standard intervals; verify specifics.";
+      restartText = "Resume ≥24–72 h depending on risk.";
+      return { preText, preDays, restartText, restartWindow, notes };
+    }
+
+    function computeLastDose(preDays, procDateStr) {
+      if (!procDateStr || !preDays || preDays <= 0) return null;
+      const dt = new Date(procDateStr);
+      if (isNaN(dt.getTime())) return null;
+      const millis = preDays * 24 * 60 * 60 * 1000;
+      const last = new Date(dt.getTime() - millis);
+      return last;
+    }
+
+    // Render recommendation
+    const resultBox = document.getElementById('resultBox');
+    document.getElementById('compute').addEventListener('click', () => {
+      const risk = getSelectedRiskCategory();
+      const crcl = getEffectiveCrCl();
+
+      if (crcl === null && risk !== 'minimal' && risk !== 'neuraxial') {
+        alert("Please provide renal function (Cockcroft–Gault or manual).");
+        return;
+      }
+
+      const plan = planInterruption(selectedDoac, risk, crcl);
+
+      // Build summary text
+      const riskLabelMap = { minimal:"Minimal", lowmod:"Low–Moderate", high:"High", veryhigh:"Very High / Critical", neuraxial:"Neuraxial" };
+      const doacLabel = { dabigatran:"Dabigatran", apixaban:"Apixaban", edoxaban:"Edoxaban", rivaroxaban:"Rivaroxaban" }[selectedDoac];
+      const riskLabel = riskLabelMap[risk];
+      const crclText = (crcl !== null) ? `${crcl.toFixed(1)} mL/min` : "n/a";
+
+      const lastDose = computeLastDose(plan.preDays, procDateEl.value);
+      let lastDoseText = "";
+      if (lastDose) {
+        lastDoseText = `<div class="callout ok"><b>Latest acceptable last dose time:</b> ${lastDose.toLocaleString()} (local).<br><span class="muted">Align with the usual once/twice-daily dosing schedule.</span></div>`;
+      }
+
+      const notesHtml = (plan.notes && plan.notes.length)
+        ? `<div class="callout warn"><b>Contextual notes</b><ul>${plan.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`
+        : "";
+
+      resultBox.innerHTML = `
+        <div class="two-col">
+          <div>
+            <h3>Inputs</h3>
+            <div><span class="pill">${riskLabel}</span> <span class="pill">${doacLabel}</span> <span class="pill">CrCl/eGFR: ${crclText}</span></div>
+            ${procDateEl.value ? `<div class="hint" style="margin-top:6px;">Procedure time: ${new Date(procDateEl.value).toLocaleString()}</div>` : ''}
+          </div>
+          <div>
+            <h3>Plan</h3>
+            <div><b>Pre-procedure:</b> ${plan.preText}</div>
+            <div><b>Post-procedure:</b> ${plan.restartText}</div>
+          </div>
+        </div>
+        ${lastDoseText}
+        ${notesHtml}
+      `;
+    });
+
+    // Copy summary
+    document.getElementById('copyText').addEventListener('click', () => {
+      const text = resultBox.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        alert("Summary copied to clipboard.");
+      }).catch(() => alert("Copy failed."));
+    });
+
+    // Reversal rendering
+    const reversalBox = document.getElementById('reversalBox');
+    function renderReversal() {
+      if (selectedDoac === 'dabigatran') {
+        reversalBox.innerHTML = `
+          <div><b>Dabigatran reversal (emergent/urgent):</b></div>
+          <ul>
+            <li><b>Idarucizumab 5 g IV</b> (two consecutive 2.5 g doses) for life-threatening bleeding or urgent surgery.</li>
+            <li>Consider <b>activated charcoal</b> if ingestion &lt; 2 hours.</li>
+            <li><b>Hemodialysis</b> removes dabigatran if urgent reversal needed and idarucizumab unavailable.</li>
+          </ul>
+          <div class="hint">Evidence: RE-VERSE AD; guideline summaries.</div>
+        `;
+      } else if (selectedDoac === 'apixaban' || selectedDoac === 'rivaroxaban') {
+        reversalBox.innerHTML = `
+          <div><b>${selectedDoac[0].toUpperCase()+selectedDoac.slice(1)} reversal (emergent/urgent):</b></div>
+          <ul>
+            <li><b>Andexanet alfa</b> per label: dosing based on last dose and time since last dose.</li>
+          </ul>
+          <div class="grid-4" style="margin-top:8px;">
+            <div>
+              <label>Time since last dose (hours)</label>
+              <input id="andexTime" type="number" min="0" max="48" step="1" placeholder="e.g., 6">
+            </div>
+            <div>
+              <label>Last dose (mg)</label>
+              <input id="andexDose" type="number" min="1" max="20" step="1" placeholder="e.g., ${selectedDoac==='apixaban'?'5':'20'}">
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button class="btn secondary" id="calcAndex">Recommend regimen</button>
+            </div>
+            <div id="andexOut" class="hint"></div>
+          </div>
+          <div class="callout">
+            If andexanet unavailable or off-label (e.g., edoxaban), consider <b>4-factor PCC 50 U/kg IV</b> (max 5,000 U) in consultation with hematology.
+          </div>
+        `;
+        setTimeout(() => {
+          const btn = document.getElementById('calcAndex');
+          const out = document.getElementById('andexOut');
+          btn?.addEventListener('click', () => {
+            const t = parseFloat(document.getElementById('andexTime').value);
+            const d = parseFloat(document.getElementById('andexDose').value);
+            if (isNaN(t) || isNaN(d)) { out.textContent = "Enter time since last dose and dose."; return; }
+            // Label-based mapping (apixaban/rivaroxaban)
+            let regimen = "Low dose: 400 mg IV bolus, then 4 mg/min infusion for 120 min.";
+            if ((selectedDoac === 'apixaban' && (d > 5) && t <= 8) ||
+                (selectedDoac === 'rivaroxaban' && (d >= 10) && t <= 8)) {
+              regimen = "High dose: 800 mg IV bolus, then 8 mg/min infusion for 120 min.";
+            }
+            out.innerHTML = `<b>Recommended:</b> ${regimen} <span class="muted">(per label logic)</span>`;
+          });
+        }, 0);
+      } else if (selectedDoac === 'edoxaban') {
+        reversalBox.innerHTML = `
+          <div><b>Edoxaban reversal (emergent/urgent):</b></div>
+          <ul>
+            <li><b>Andexanet alfa is not FDA-labeled for edoxaban;</b> consider <b>4-factor PCC 50 U/kg IV</b> (max 5,000 U) if life-threatening bleeding, with hematology consult.</li>
+          </ul>
+          <div class="hint">Supportive measures: local hemostasis, blood products, tranexamic acid as appropriate.</div>
+        `;
+      }
+    }
+    renderReversal();
+  </script>
+</body>
+</html>
